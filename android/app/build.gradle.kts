@@ -6,7 +6,10 @@ plugins {
 
 android {
     namespace = "ma.ump.fso.citycare"
-    compileSdk = flutter.compileSdkVersion
+    // 37 (au lieu de flutter.compileSdkVersion = 36) : exigé par
+    // flutter_local_notifications et androidx.core 1.19. Ne change que la
+    // compilation ; targetSdk et minSdk restent ceux de Flutter.
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
