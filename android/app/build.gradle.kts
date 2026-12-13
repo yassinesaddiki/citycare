@@ -6,10 +6,15 @@ plugins {
 
 android {
     namespace = "ma.ump.fso.citycare"
-    compileSdk = flutter.compileSdkVersion
+    // 37 (au lieu de flutter.compileSdkVersion = 36) : exigé par
+    // flutter_local_notifications et androidx.core 1.19. Ne change que la
+    // compilation ; targetSdk et minSdk restent ceux de Flutter.
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
+        // Desugaring requis par flutter_local_notifications (v10+)
+        isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
@@ -46,4 +51,9 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+dependencies {
+    // Bibliothèque de desugaring Java (pour flutter_local_notifications)
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
 }
