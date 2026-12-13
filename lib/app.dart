@@ -1,9 +1,10 @@
 // Widget racine : MaterialApp avec les thèmes clair et sombre.
 // Le mode suit le réglage du téléphone (ThemeMode.system).
+// Le premier écran est AuthGate (connexion ou accueil selon le rôle).
 import 'package:material_ui/material_ui.dart';
 
-import 'core/demo/widgets_demo_screen.dart';
 import 'core/theme.dart';
+import 'features/auth/presentation/auth_gate.dart';
 
 class CityCareApp extends StatelessWidget {
   const CityCareApp({super.key});
@@ -16,8 +17,7 @@ class CityCareApp extends StatelessWidget {
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
       themeMode: ThemeMode.system,
-      // TEMPORAIRE : écran de démo des widgets, remplacé plus tard par l'auth.
-      home: const WidgetsDemoScreen(),
+      home: const AuthGate(),
     );
   }
 }
