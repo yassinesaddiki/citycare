@@ -1,11 +1,12 @@
 // Accueil du citoyen : signaler un incident et suivre ses signalements.
-// Les pages sont pour l'instant des EmptyState : elles seront remplacées
-// par les vrais écrans dans les prochaines étapes.
+// L'onglet « Mes signalements » est encore un EmptyState (prochaine étape).
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/widgets/empty_state.dart';
+import '../../../core/widgets/primary_button.dart';
 import '../../../core/widgets/role_home_scaffold.dart';
 import '../../auth/presentation/logout_button.dart';
+import 'new_incident_screen.dart';
 
 class CitizenHomeScreen extends StatelessWidget {
   const CitizenHomeScreen({super.key});
@@ -19,10 +20,7 @@ class CitizenHomeScreen extends StatelessWidget {
         RoleTab(
           label: 'Signaler',
           icon: Icons.add_a_photo_outlined,
-          page: EmptyState(
-            icon: Icons.add_a_photo_outlined,
-            message: 'Le formulaire de signalement arrive bientôt.',
-          ),
+          page: _ReportTab(),
         ),
         RoleTab(
           label: 'Mes signalements',
@@ -33,6 +31,36 @@ class CitizenHomeScreen extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+// Onglet « Signaler » : un message et un bouton qui ouvre le formulaire.
+class _ReportTab extends StatelessWidget {
+  const _ReportTab();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const EmptyState(
+            icon: Icons.add_a_photo_outlined,
+            message: 'Un lampadaire en panne, une fuite d\'eau, un nid-de-poule ?'
+                '\nSignalez-le en moins d\'une minute.',
+          ),
+          PrimaryButton(
+            label: 'Nouveau signalement',
+            icon: Icons.add,
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const NewIncidentScreen()),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
