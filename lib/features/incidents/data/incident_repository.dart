@@ -18,7 +18,9 @@ class IncidentRepository {
   Future<String> uploadPhoto(String code, int index, XFile file) async {
     final bytes = await file.readAsBytes();
     final path = '$code/photo_$index.jpg';
-    await _client.storage.from(bucket).uploadBinary(
+    await _client.storage
+        .from(bucket)
+        .uploadBinary(
           path,
           bytes,
           fileOptions: const FileOptions(contentType: 'image/jpeg'),
@@ -28,5 +30,15 @@ class IncidentRepository {
 
   Future<void> insertIncident(Incident incident) async {
     await _client.from('incidents').insert(incident.toMap());
+  }
+
+  // Tickets du citoyen connecté, du plus récent au plus ancien.
+  Future<List<Incident>> fetchMyIncidents() async {
+    final rows = await _client
+        .from('incidents')
+        .select()
+        .eq('reporter_id', currentUserId!)
+        .order('created_at', ascending: false);
+    return [for (final row in rows) Incident.fromMap(row)];
   }
 }

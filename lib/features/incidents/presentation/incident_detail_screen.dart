@@ -1,0 +1,304 @@
+// Détail d'un ticket : photos, catégorie, statut, lieu, description
+// et frise des statuts (étapes passées, actuelle, à venir).
+// Il reçoit l'Incident déjà chargé : aucun appel réseau ici.
+import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../core/widgets/category_icon.dart';
+import '../../../core/widgets/status_chip.dart';
+import '../domain/incident.dart';
+import '../domain/status_rules.dart';
+
+class IncidentDetailScreen extends StatelessWidget {
+  final Incident incident;
+
+  const IncidentDetailScreen({super.key, required this.incident});
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final i = incident;
+    final date = i.createdAt == null
+        ? null
+        : DateFormat('dd/MM/yyyy HH:mm').format(i.createdAt!.toLocal());
+    final place = (i.address != null && i.address!.isNotEmpty)
+        ? i.address!
+        : (i.latitude != null && i.longitude != null)
+        ? '${i.latitude!.toStringAsFixed(5)}, '
+              '${i.longitude!.toStringAsFixed(5)}'
+        : 'Non renseigné';
+
+    return Scaffold(
+      appBar: AppBar(title: Text(i.code)),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          if (i.photoUrls.isNotEmpty) _PhotoCarousel(urls: i.photoUrls),
+          const SizedBox(height: 16),
+
+          // En-tête : catégorie + statut
+          Row(
+            children: [
+              CategoryIcon(category: i.category),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      CategoryIcon.label(i.category),
+                      style: textTheme.titleLarge,
+                    ),
+                    SelectableText(i.code, style: textTheme.bodySmall),
+                  ],
+                ),
+              ),
+              StatusChip(status: i.status),
+            ],
+          ),
+          const Divider(height: 32),
+
+          // Informations
+          _InfoRow(icon: Icons.place_outlined, label: 'Lieu', value: place),
+          if (date != null)
+            _InfoRow(icon: Icons.event, label: 'Signalé le', value: date),
+          _InfoRow(
+            icon: Icons.priority_high,
+            label: 'Urgence',
+            value: Incident.urgencyLabel(i.urgency),
+          ),
+          if (i.isAnonymous)
+            const _InfoRow(
+              icon: Icons.visibility_off_outlined,
+              label: 'Anonymat',
+              value: 'Signalement anonyme',
+            ),
+          if (i.description != null && i.description!.isNotEmpty)
+            _InfoRow(
+              icon: Icons.notes,
+              label: 'Description',
+              value: i.description!,
+            ),
+          if (i.status == StatusRules.rejete)
+            _InfoRow(
+              icon: Icons.block,
+              label: 'Motif du rejet',
+              value: i.rejectReason ?? 'Non précisé',
+            ),
+          const Divider(height: 32),
+
+          // Frise des statuts
+          Text('Suivi', style: textTheme.titleMedium),
+          const SizedBox(height: 8),
+          _StatusTimeline(status: i.status),
+
+          // Photo « après » (preuve de résolution par l'agent)
+          if (i.afterPhotoUrl != null) ...[
+            const Divider(height: 32),
+            Text('Photo après intervention', style: textTheme.titleMedium),
+            const SizedBox(height: 8),
+            _NetworkPhoto(url: i.afterPhotoUrl!),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+// Photos « avant » qu'on fait défiler, avec un compteur « 1/3 ».
+class _PhotoCarousel extends StatefulWidget {
+  final List<String> urls;
+
+  const _PhotoCarousel({required this.urls});
+
+  @override
+  State<_PhotoCarousel> createState() => _PhotoCarouselState();
+}
+
+class _PhotoCarouselState extends State<_PhotoCarousel> {
+  int _page = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      children: [
+        SizedBox(
+          height: 220,
+          child: PageView.builder(
+            itemCount: widget.urls.length,
+            onPageChanged: (p) => setState(() => _page = p),
+            itemBuilder: (_, index) => Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 2),
+              child: _NetworkPhoto(url: widget.urls[index]),
+            ),
+          ),
+        ),
+        if (widget.urls.length > 1)
+          Positioned(
+            right: 8,
+            bottom: 8,
+            child: Chip(
+              visualDensity: VisualDensity.compact,
+              label: Text('${_page + 1}/${widget.urls.length}'),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+// Image chargée depuis Supabase Storage, avec chargement et erreur.
+class _NetworkPhoto extends StatelessWidget {
+  final String url;
+
+  const _NetworkPhoto({required this.url});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(12),
+      child: Image.network(
+        url,
+        height: 220,
+        width: double.infinity,
+        fit: BoxFit.cover,
+        loadingBuilder: (context, child, progress) => progress == null
+            ? child
+            : Container(
+                height: 220,
+                color: colors.surfaceContainerHighest,
+                alignment: Alignment.center,
+                child: const CircularProgressIndicator(),
+              ),
+        errorBuilder: (_, _, _) => Container(
+          height: 220,
+          color: colors.surfaceContainerHighest,
+          alignment: Alignment.center,
+          child: const Text('Photo indisponible'),
+        ),
+      ),
+    );
+  }
+}
+
+// Une ligne d'information : icône, libellé et valeur.
+class _InfoRow extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final String value;
+
+  const _InfoRow({
+    required this.icon,
+    required this.label,
+    required this.value,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 20),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(label, style: textTheme.labelMedium),
+                Text(value, style: textTheme.bodyLarge),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// Frise verticale des statuts. Pas d'historique en base : on déduit
+// les étapes passées de la position du statut actuel dans le cycle.
+class _StatusTimeline extends StatelessWidget {
+  final String status;
+
+  const _StatusTimeline({required this.status});
+
+  @override
+  Widget build(BuildContext context) {
+    // Rejeté : le ticket s'arrête après « Soumis ».
+    final steps = status == StatusRules.rejete
+        ? const [StatusRules.soumis, StatusRules.rejete]
+        : StatusRules.mainFlow;
+    final current = steps.indexOf(status);
+
+    return Column(
+      children: [
+        for (var i = 0; i < steps.length; i++)
+          _TimelineStep(
+            status: steps[i],
+            done: i < current,
+            isCurrent: i == current,
+            isLast: i == steps.length - 1,
+          ),
+      ],
+    );
+  }
+}
+
+class _TimelineStep extends StatelessWidget {
+  final String status;
+  final bool done;
+  final bool isCurrent;
+  final bool isLast;
+
+  const _TimelineStep({
+    required this.status,
+    required this.done,
+    required this.isCurrent,
+    required this.isLast,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final grey = Theme.of(context).colorScheme.outlineVariant;
+    final reached = done || isCurrent;
+    final color = reached ? StatusChip.color(status) : grey;
+    final IconData icon = done
+        ? Icons.check_circle
+        : isCurrent
+        ? Icons.radio_button_checked
+        : Icons.radio_button_unchecked;
+
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Pastille + trait vertical vers l'étape suivante.
+          Column(
+            children: [
+              Icon(icon, color: color, size: 24),
+              if (!isLast)
+                Expanded(
+                  child: Container(width: 2, color: done ? color : grey),
+                ),
+            ],
+          ),
+          const SizedBox(width: 12),
+          Padding(
+            padding: const EdgeInsets.only(top: 2, bottom: 16),
+            child: Text(
+              StatusChip.label(status),
+              style: TextStyle(
+                fontWeight: isCurrent ? FontWeight.bold : FontWeight.normal,
+                color: reached ? null : grey,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
