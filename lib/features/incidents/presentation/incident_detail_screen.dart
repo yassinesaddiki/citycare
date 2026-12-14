@@ -83,7 +83,9 @@ class IncidentDetailScreen extends StatelessWidget {
             _InfoRow(
               icon: Icons.block,
               label: 'Motif du rejet',
-              value: i.rejectReason ?? 'Non précisé',
+              value: i.rejectReason == null
+                  ? 'Non précisé'
+                  : StatusRules.rejectReasonLabel(i.rejectReason!),
             ),
           const Divider(height: 32),
 

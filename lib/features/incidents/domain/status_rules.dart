@@ -88,4 +88,28 @@ class StatusRules {
   // Le citoyen supprime son ticket seulement avant l'assignation.
   static bool citizenCanDelete(String status) =>
       status == soumis || status == valide;
+
+  // Motifs de rejet (valeurs stockées dans incidents.reject_reason).
+  static const List<String> rejectReasons = [
+    'doublon',
+    'hors_competence',
+    'infos_insuffisantes',
+    'abusif',
+  ];
+
+  // Libellé français d'un motif de rejet.
+  static String rejectReasonLabel(String reason) {
+    switch (reason) {
+      case 'doublon':
+        return 'Doublon';
+      case 'hors_competence':
+        return 'Hors compétence';
+      case 'infos_insuffisantes':
+        return 'Informations insuffisantes';
+      case 'abusif':
+        return 'Signalement abusif';
+      default:
+        return reason;
+    }
+  }
 }
