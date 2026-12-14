@@ -13,6 +13,9 @@ import 'package:image_picker/image_picker.dart';
 class FakeIncidentRepository extends IncidentRepository {
   final List<String> uploaded = [];
   final List<Incident> inserted = [];
+  List<Incident> nearby = [];
+  final List<Incident> meToos = [];
+  bool meTooChanged = false;
 
   @override
   String? get currentUserId => 'user-1';
@@ -27,6 +30,19 @@ class FakeIncidentRepository extends IncidentRepository {
   @override
   Future<void> insertIncident(Incident incident) async {
     inserted.add(incident);
+  }
+
+  @override
+  Future<List<Incident>> fetchOpenNearby(
+    String category,
+    double latitude,
+    double longitude,
+  ) async => nearby;
+
+  @override
+  Future<void> addMeToo(Incident incident) async {
+    if (meTooChanged) throw IncidentAlreadyChangedException();
+    meToos.add(incident);
   }
 }
 
@@ -139,6 +155,61 @@ void main() {
       expect(saved.urgency, 'haute');
       expect(saved.isAnonymous, true);
       expect(form.sending, false);
+    });
+
+    group('doublons', () {
+      // Ticket ouvert d'un autre citoyen, à ~11 m de la position du formulaire.
+      const existing = Incident(
+        id: 'ex-1',
+        code: 'CC-20261213-1111',
+        category: 'eclairage',
+        latitude: 34.6815,
+        longitude: -1.9086,
+        reporterId: 'autre',
+        meTooCount: 1,
+      );
+
+      void fillWithGps() {
+        form.setCategory('eclairage');
+        form.addPhoto(XFile('a.jpg'));
+        form.latitude = 34.6814;
+        form.longitude = -1.9086;
+      }
+
+      test('propose le ticket proche de même catégorie', () async {
+        fillWithGps();
+        repo.nearby = [existing];
+        final match = await form.checkDuplicate();
+        expect(match!.incident.code, existing.code);
+        expect(form.sending, false);
+      });
+
+      test('aucun doublon si rien autour', () async {
+        fillWithGps();
+        expect(await form.checkDuplicate(), isNull);
+      });
+
+      test('adresse saisie : pas de recherche de doublon', () async {
+        fillWithGps();
+        repo.nearby = [existing];
+        form.setManualAddress(true);
+        form.setAddress('Rue de Taza');
+        expect(await form.checkDuplicate(), isNull);
+      });
+
+      test('Moi aussi : soutien ajouté, aucun ticket créé', () async {
+        fillWithGps();
+        expect(await form.meToo(existing), isNull);
+        expect(repo.meToos.single.id, 'ex-1');
+        expect(repo.inserted, isEmpty);
+        expect(repo.uploaded, isEmpty);
+      });
+
+      test('Moi aussi sur un ticket qui a changé : message', () async {
+        repo.meTooChanged = true;
+        expect(await form.meToo(existing), isNotNull);
+        expect(form.sending, false);
+      });
     });
   });
 }

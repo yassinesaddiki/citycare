@@ -11,6 +11,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../data/incident_repository.dart';
+import '../domain/duplicate_rules.dart';
 import '../domain/incident.dart';
 import '../domain/ticket_code.dart';
 
@@ -125,6 +126,55 @@ class NewIncidentProvider extends ChangeNotifier {
     }
     if (error != null) useManualAddress = true;
     locating = false;
+    notifyListeners();
+    return error;
+  }
+
+  // Avant l'envoi : cherche un ticket ouvert de même catégorie à 50 m ou
+  // moins. Seulement avec le GPS (une adresse saisie n'a pas de coordonnées).
+  // En cas d'erreur réseau on renvoie null : l'envoi affichera l'erreur.
+  Future<DuplicateMatch?> checkDuplicate() async {
+    if (useManualAddress || !hasGps || category == null) return null;
+    sending = true;
+    notifyListeners();
+    DuplicateMatch? match;
+    try {
+      final candidates = await _repository.fetchOpenNearby(
+        category!,
+        latitude!,
+        longitude!,
+      );
+      match = DuplicateRules.findDuplicate(
+        candidates: candidates,
+        category: category!,
+        latitude: latitude!,
+        longitude: longitude!,
+        userId: _repository.currentUserId,
+      );
+    } catch (_) {
+      match = null;
+    }
+    sending = false;
+    notifyListeners();
+    return match;
+  }
+
+  // « Moi aussi » : +1 sur le compteur du ticket existant, sans créer
+  // de nouveau ticket. Renvoie null si tout va bien, sinon un message.
+  Future<String?> meToo(Incident incident) async {
+    sending = true;
+    notifyListeners();
+    String? error;
+    try {
+      await _repository.addMeToo(incident);
+    } on IncidentAlreadyChangedException {
+      error = 'Ce ticket vient de changer. Réessayez.';
+    } on SocketException {
+      error = 'Pas de connexion internet.';
+    } catch (_) {
+      error = 'Une erreur est survenue. Réessayez.';
+    }
+    sending = false;
     notifyListeners();
     return error;
   }

@@ -11,6 +11,7 @@ import '../../../core/widgets/category_icon.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../data/incident_repository.dart';
 import '../domain/incident.dart';
+import 'duplicate_dialog.dart';
 import 'incident_sent_screen.dart';
 import 'new_incident_provider.dart';
 
@@ -60,7 +61,30 @@ class _NewIncidentForm extends StatelessWidget {
   }
 
   Future<void> _submit(BuildContext context) async {
-    final (code, error) = await context.read<NewIncidentProvider>().submit();
+    final form = context.read<NewIncidentProvider>();
+
+    // 1. Doublon possible ? On le propose AVANT d'envoyer les photos.
+    final match = await form.checkDuplicate();
+    if (!context.mounted) return;
+    if (match != null) {
+      final choice = await showDuplicateDialog(context, match);
+      if (!context.mounted || choice == null) return; // annulé
+      if (choice == DuplicateChoice.meToo) {
+        final error = await form.meToo(match.incident);
+        if (!context.mounted) return;
+        if (error != null) {
+          _showError(context, error);
+        } else {
+          _showError(context,
+              'Merci ! Votre soutien a été ajouté au ticket ${match.incident.code}.');
+          Navigator.pop(context);
+        }
+        return;
+      }
+    }
+
+    // 2. Pas de doublon (ou « C'est un autre problème ») : on crée le ticket.
+    final (code, error) = await form.submit();
     if (!context.mounted) return;
     if (code != null) {
       Navigator.pushReplacement(
