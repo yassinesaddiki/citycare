@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/incident_card.dart';
 import '../../../core/widgets/loading_view.dart';
+import '../../incidents/domain/deadline_rules.dart';
 import '../../incidents/domain/incident.dart';
 import '../../incidents/domain/status_rules.dart';
 import '../data/admin_repository.dart';
@@ -132,6 +133,8 @@ class _InboxView extends StatelessWidget {
                   status: incident.status,
                   address: place(incident),
                   createdAt: incident.createdAt?.toLocal(),
+                  // Badge rouge si le ticket a dépassé son échéance.
+                  isLate: DeadlineRules.isLate(incident, DateTime.now()),
                   // On passe le même InboxProvider à l'écran du ticket.
                   onTap: () => Navigator.push(
                     context,

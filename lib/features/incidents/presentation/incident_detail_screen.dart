@@ -1,12 +1,14 @@
 // Détail d'un ticket : photos, catégorie, statut, lieu, description
-// et frise des statuts (étapes passées, actuelle, à venir).
+// échéance (badge « En retard » si dépassée) et frise des statuts.
 // Il reçoit l'Incident déjà chargé : aucun appel réseau ici.
 // [actions] (facultatif) : boutons affichés en bas, ex : ceux de l'admin.
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/widgets/category_icon.dart';
+import '../../../core/widgets/incident_card.dart';
 import '../../../core/widgets/status_chip.dart';
+import '../domain/deadline_rules.dart';
 import '../domain/incident.dart';
 import '../domain/priority_rules.dart';
 import '../domain/status_rules.dart';
@@ -30,6 +32,7 @@ class IncidentDetailScreen extends StatelessWidget {
         ? '${i.latitude!.toStringAsFixed(5)}, '
               '${i.longitude!.toStringAsFixed(5)}'
         : 'Non renseigné';
+    final due = DeadlineRules.deadline(i);
 
     return Scaffold(
       appBar: AppBar(title: Text(i.code)),
@@ -70,6 +73,16 @@ class IncidentDetailScreen extends StatelessWidget {
           _InfoRow(icon: Icons.place_outlined, label: 'Lieu', value: place),
           if (date != null)
             _InfoRow(icon: Icons.event, label: 'Signalé le', value: date),
+          // Échéance (création + délai cible) tant que le ticket est ouvert.
+          if (due != null && StatusRules.isOpen(i.status))
+            _InfoRow(
+              icon: Icons.timer_outlined,
+              label: 'Échéance',
+              value: DateFormat('dd/MM/yyyy HH:mm').format(due.toLocal()),
+              trailing: DeadlineRules.isLate(i, DateTime.now())
+                  ? const LateBadge()
+                  : null,
+            ),
           if (i.subcategory != null)
             _InfoRow(
               icon: Icons.label_outline,
@@ -210,11 +223,13 @@ class _InfoRow extends StatelessWidget {
   final IconData icon;
   final String label;
   final String value;
+  final Widget? trailing; // ex : badge « En retard »
 
   const _InfoRow({
     required this.icon,
     required this.label,
     required this.value,
+    this.trailing,
   });
 
   @override
@@ -236,6 +251,7 @@ class _InfoRow extends StatelessWidget {
               ],
             ),
           ),
+          ?trailing, // ajouté seulement s'il n'est pas null
         ],
       ),
     );
