@@ -34,11 +34,13 @@ L'écran d'accueil dépend du rôle de l'utilisateur (`profiles.role`).
 - **Boîte de réception** par statut (à valider, validés, assignés).
 - **Valider** avec la sous-catégorie et la priorité (une **priorité suggérée** est pré-remplie), **rejeter** avec un motif obligatoire, **assigner / réassigner** à un agent.
 - **Gestion des rôles** des utilisateurs.
+- **Carte** des tickets ouverts.
 
 ### Agent municipal
 - **Mes tâches** : à faire, en cours.
 - **Démarrer** l'intervention, puis **résoudre** avec une photo « après » obligatoire.
 - **Appeler** le citoyen (seulement si le ticket n'est pas anonyme et que le citoyen l'autorise) et ouvrir l'**itinéraire**.
+- **Carte** des tickets ouverts.
 
 ### Analyste
 - **Tableau de bord** en lecture seule : compteurs (total, ouverts, en retard, résolus), camembert par catégorie, barres par statut (fl_chart).
