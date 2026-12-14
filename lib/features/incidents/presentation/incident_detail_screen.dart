@@ -1,6 +1,7 @@
 // Détail d'un ticket : photos, catégorie, statut, lieu, description
 // et frise des statuts (étapes passées, actuelle, à venir).
 // Il reçoit l'Incident déjà chargé : aucun appel réseau ici.
+// [actions] (facultatif) : boutons affichés en bas, ex : ceux de l'admin.
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -11,8 +12,9 @@ import '../domain/status_rules.dart';
 
 class IncidentDetailScreen extends StatelessWidget {
   final Incident incident;
+  final Widget? actions; // boutons en bas (ex : ceux de l'admin)
 
-  const IncidentDetailScreen({super.key, required this.incident});
+  const IncidentDetailScreen({super.key, required this.incident, this.actions});
 
   @override
   Widget build(BuildContext context) {
@@ -30,6 +32,11 @@ class IncidentDetailScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(title: Text(i.code)),
+      bottomNavigationBar: actions == null
+          ? null
+          : SafeArea(
+              child: Padding(padding: const EdgeInsets.all(12), child: actions),
+            ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -83,7 +90,9 @@ class IncidentDetailScreen extends StatelessWidget {
             _InfoRow(
               icon: Icons.block,
               label: 'Motif du rejet',
-              value: i.rejectReason ?? 'Non précisé',
+              value: i.rejectReason == null
+                  ? 'Non précisé'
+                  : StatusRules.rejectReasonLabel(i.rejectReason!),
             ),
           const Divider(height: 32),
 

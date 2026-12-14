@@ -89,7 +89,7 @@ void main() {
         ),
       );
       expect(find.text('34.68123, -1.90876'), findsOneWidget);
-      expect(find.text('doublon'), findsOneWidget);
+      expect(find.text('Doublon'), findsOneWidget);
       await tester.scrollUntilVisible(
         find.text('Suivi'),
         100,

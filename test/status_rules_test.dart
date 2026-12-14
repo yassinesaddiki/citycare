@@ -102,4 +102,12 @@ void main() {
     expect(StatusRules.citizenCanDelete('valide'), true);
     expect(StatusRules.citizenCanDelete('assigne'), false);
   });
+
+  test('motifs de rejet et libellés', () {
+    expect(StatusRules.rejectReasons.length, 4);
+    for (final r in StatusRules.rejectReasons) {
+      expect(StatusRules.rejectReasonLabel(r), isNot(r));
+    }
+    expect(StatusRules.rejectReasonLabel('hors_competence'), 'Hors compétence');
+  });
 }
