@@ -3,7 +3,9 @@
 import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../domain/duplicate_rules.dart';
 import '../domain/incident.dart';
+import '../domain/status_rules.dart';
 
 // Levée quand le ticket a changé entre-temps (ex : un autre admin l'a traité).
 // Partagée par les repositories admin et agent.
@@ -34,6 +36,41 @@ class IncidentRepository {
 
   Future<void> insertIncident(Incident incident) async {
     await _client.from('incidents').insert(incident.toMap());
+  }
+
+  // Tickets ouverts de la catégorie [category] autour de la position
+  // (carré d'environ 110 m de côté). La vraie distance (50 m) est
+  // calculée ensuite par DuplicateRules.
+  Future<List<Incident>> fetchOpenNearby(
+    String category,
+    double latitude,
+    double longitude,
+  ) async {
+    const margin = DuplicateRules.searchMarginDegrees;
+    final rows = await _client
+        .from('incidents')
+        .select()
+        .eq('category', category)
+        .inFilter('status', StatusRules.openStatuses)
+        .gte('latitude', latitude - margin)
+        .lte('latitude', latitude + margin)
+        .gte('longitude', longitude - margin)
+        .lte('longitude', longitude + margin);
+    return [for (final row in rows) Incident.fromMap(row)];
+  }
+
+  // « Moi aussi » : +1 sur le compteur du ticket. La mise à jour ne passe
+  // que si le compteur n'a pas bougé entre-temps et que le ticket est
+  // toujours ouvert ; sinon on lève IncidentAlreadyChangedException.
+  Future<void> addMeToo(Incident incident) async {
+    final rows = await _client
+        .from('incidents')
+        .update({'me_too_count': incident.meTooCount + 1})
+        .eq('id', incident.id!)
+        .eq('me_too_count', incident.meTooCount)
+        .inFilter('status', StatusRules.openStatuses)
+        .select();
+    if (rows.isEmpty) throw IncidentAlreadyChangedException();
   }
 
   // Tickets du citoyen connecté, du plus récent au plus ancien.
