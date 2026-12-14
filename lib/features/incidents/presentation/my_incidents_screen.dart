@@ -1,5 +1,6 @@
 // Onglet « Mes signalements » : liste des tickets du citoyen
 // (du plus récent au plus ancien), actualisée en tirant vers le bas.
+// Toucher un ticket ouvre son détail avec les actions du citoyen.
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -8,7 +9,7 @@ import '../../../core/widgets/incident_card.dart';
 import '../../../core/widgets/loading_view.dart';
 import '../data/incident_repository.dart';
 import '../domain/incident.dart';
-import 'incident_detail_screen.dart';
+import 'citizen_incident_screen.dart';
 import 'my_incidents_provider.dart';
 
 class MyIncidentsScreen extends StatelessWidget {
@@ -93,8 +94,13 @@ class _MyIncidentsList extends StatelessWidget {
                   createdAt: incident.createdAt?.toLocal(),
                   onTap: () => Navigator.push(
                     context,
+                    // Même provider pour le détail : ses actions
+                    // rechargent cette liste.
                     MaterialPageRoute(
-                      builder: (_) => IncidentDetailScreen(incident: incident),
+                      builder: (_) => ChangeNotifierProvider.value(
+                        value: provider,
+                        child: CitizenIncidentScreen(incident: incident),
+                      ),
                     ),
                   ),
                 );
