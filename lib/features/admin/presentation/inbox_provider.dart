@@ -11,6 +11,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../auth/domain/profile.dart';
 import '../../incidents/data/incident_repository.dart';
 import '../../incidents/domain/incident.dart';
+import '../../incidents/domain/priority_rules.dart';
 import '../../incidents/domain/status_rules.dart';
 import '../data/admin_repository.dart';
 
@@ -53,8 +54,23 @@ class InboxProvider extends ChangeNotifier {
 
   Future<List<Profile>> fetchAgents() => _repository.fetchAgents();
 
-  Future<String?> validate(Incident incident) {
-    return _changeStatus(incident, StatusRules.valide, {});
+  // Valider exige une sous-catégorie de la catégorie du ticket et une
+  // priorité finale (PriorityRules). Sinon rien n'est envoyé.
+  Future<String?> validate(
+    Incident incident, {
+    required String? subcategory,
+    required String? priority,
+  }) {
+    if (!PriorityRules.isValidSubcategory(incident.category, subcategory)) {
+      return Future.value('Choisissez une sous-catégorie.');
+    }
+    if (!PriorityRules.isValidLevel(priority)) {
+      return Future.value('Choisissez une priorité.');
+    }
+    return _changeStatus(incident, StatusRules.valide, {
+      'subcategory': subcategory,
+      'priority': priority,
+    });
   }
 
   Future<String?> reject(Incident incident, String? reason) {

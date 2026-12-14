@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/widgets/category_icon.dart';
 import '../../../core/widgets/status_chip.dart';
 import '../domain/incident.dart';
+import '../domain/priority_rules.dart';
 import '../domain/status_rules.dart';
 
 class IncidentDetailScreen extends StatelessWidget {
@@ -69,11 +70,24 @@ class IncidentDetailScreen extends StatelessWidget {
           _InfoRow(icon: Icons.place_outlined, label: 'Lieu', value: place),
           if (date != null)
             _InfoRow(icon: Icons.event, label: 'Signalé le', value: date),
+          if (i.subcategory != null)
+            _InfoRow(
+              icon: Icons.label_outline,
+              label: 'Sous-catégorie',
+              value: i.subcategory!,
+            ),
           _InfoRow(
             icon: Icons.priority_high,
-            label: 'Urgence',
+            label: 'Urgence ressentie',
             value: Incident.urgencyLabel(i.urgency),
           ),
+          // Priorité fixée par l'admin à la validation.
+          if (i.priority != null)
+            _InfoRow(
+              icon: Icons.flag_outlined,
+              label: 'Priorité',
+              value: PriorityRules.label(i.priority!),
+            ),
           if (i.isAnonymous)
             const _InfoRow(
               icon: Icons.visibility_off_outlined,

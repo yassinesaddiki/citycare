@@ -1,12 +1,15 @@
 // Ticket vu par l'admin : le détail habituel + les boutons d'action.
 // Les boutons affichés viennent de StatusRules.nextStatuses(statut, admin) :
 // soumis → Valider / Rejeter ; valide → Assigner / Rejeter ; assigne → Réassigner.
+// Valider ouvre une feuille : sous-catégorie + priorité (suggestion modifiable).
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/widgets/category_icon.dart';
 import '../../../core/widgets/loading_view.dart';
 import '../../auth/domain/profile.dart';
 import '../../incidents/domain/incident.dart';
+import '../../incidents/domain/priority_rules.dart';
 import '../../incidents/domain/status_rules.dart';
 import '../../incidents/presentation/incident_detail_screen.dart';
 import 'inbox_provider.dart';
@@ -25,7 +28,19 @@ class AdminIncidentScreen extends StatelessWidget {
   }
 
   Future<void> _validate(BuildContext context) async {
-    final error = await context.read<InboxProvider>().validate(incident);
+    final choice = await showModalBottomSheet<(String, String)>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (_) => _ValidateSheet(incident: incident),
+    );
+    if (choice == null || !context.mounted) return; // feuille fermée
+    final (subcategory, priority) = choice;
+    final error = await context.read<InboxProvider>().validate(
+      incident,
+      subcategory: subcategory,
+      priority: priority,
+    );
     if (context.mounted) _done(context, error, 'Ticket validé.');
   }
 
@@ -97,6 +112,100 @@ class AdminIncidentScreen extends StatelessWidget {
                 ],
               ],
             ),
+    );
+  }
+}
+
+// Feuille « Valider » : sous-catégorie obligatoire + priorité finale,
+// pré-remplie avec la priorité suggérée (PriorityRules).
+// Renvoie (sous-catégorie, priorité).
+class _ValidateSheet extends StatefulWidget {
+  final Incident incident;
+
+  const _ValidateSheet({required this.incident});
+
+  @override
+  State<_ValidateSheet> createState() => _ValidateSheetState();
+}
+
+class _ValidateSheetState extends State<_ValidateSheet> {
+  late final String _suggested = PriorityRules.suggested(
+    widget.incident.category,
+    widget.incident.urgency,
+  );
+  late String _priority = _suggested;
+  String? _subcategory;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final incident = widget.incident;
+
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Valider le ticket', style: textTheme.titleLarge),
+            const SizedBox(height: 16),
+
+            // 1. Sous-catégorie (obligatoire)
+            Text(
+              'Sous-catégorie * (${CategoryIcon.label(incident.category)})',
+              style: textTheme.titleSmall,
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final s in PriorityRules.subcategoriesFor(
+                  incident.category,
+                ))
+                  ChoiceChip(
+                    label: Text(s),
+                    selected: _subcategory == s,
+                    onSelected: (_) => setState(() => _subcategory = s),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 16),
+
+            // 2. Priorité finale (suggestion modifiable)
+            Text('Priorité', style: textTheme.titleSmall),
+            const SizedBox(height: 4),
+            Text(
+              'Suggérée : ${PriorityRules.label(_suggested)} '
+              '(catégorie + urgence « ${Incident.urgencyLabel(incident.urgency)} »)',
+              style: textTheme.bodySmall,
+            ),
+            const SizedBox(height: 8),
+            SegmentedButton<String>(
+              showSelectedIcon: false,
+              segments: [
+                for (final p in PriorityRules.levels)
+                  ButtonSegment(value: p, label: Text(PriorityRules.label(p))),
+              ],
+              selected: {_priority},
+              onSelectionChanged: (s) => setState(() => _priority = s.first),
+            ),
+            const SizedBox(height: 16),
+
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                // Désactivé tant qu'aucune sous-catégorie n'est choisie.
+                onPressed: _subcategory == null
+                    ? null
+                    : () => Navigator.pop(context, (_subcategory!, _priority)),
+                child: const Text('Confirmer la validation'),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

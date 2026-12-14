@@ -88,15 +88,44 @@ void main() {
       expect(inbox.incidents.map((i) => i.id), ['1', '2']);
     });
 
-    test('valider un ticket soumis', () async {
-      final error = await inbox.validate(inbox.incidents.first);
+    test('valider un ticket soumis (sous-catégorie + priorité)', () async {
+      final error = await inbox.validate(
+        inbox.incidents.first,
+        subcategory: 'Fuite d\'eau',
+        priority: 'critique',
+      );
       expect(error, isNull);
       expect(repo.updates.single, {
         'id': '1',
         'from': 'soumis',
         'status': 'valide',
+        'subcategory': 'Fuite d\'eau',
+        'priority': 'critique',
       });
       expect(inbox.incidents.map((i) => i.id), ['2']); // a quitté l'onglet
+    });
+
+    test('valider sans sous-catégorie valide : refusé, rien envoyé', () async {
+      final t = inbox.incidents.first; // catégorie « eau »
+      expect(
+        await inbox.validate(t, subcategory: null, priority: 'haute'),
+        'Choisissez une sous-catégorie.',
+      );
+      expect(
+        await inbox.validate(t, subcategory: 'Nid-de-poule', priority: 'haute'),
+        'Choisissez une sous-catégorie.',
+      );
+      expect(repo.updates, isEmpty);
+    });
+
+    test('valider sans priorité valide : refusé, rien envoyé', () async {
+      final error = await inbox.validate(
+        inbox.incidents.first,
+        subcategory: 'Fuite d\'eau',
+        priority: 'urgente',
+      );
+      expect(error, 'Choisissez une priorité.');
+      expect(repo.updates, isEmpty);
     });
 
     test('rejet sans motif refusé, rien envoyé', () async {
@@ -139,7 +168,11 @@ void main() {
 
     test('ticket déjà traité : message clair', () async {
       repo.failure = IncidentAlreadyChangedException();
-      final error = await inbox.validate(inbox.incidents.first);
+      final error = await inbox.validate(
+        inbox.incidents.first,
+        subcategory: 'Fuite d\'eau',
+        priority: 'haute',
+      );
       expect(error, contains('déjà été traité'));
       expect(inbox.incidents.length, 2);
       expect(inbox.saving, false);
