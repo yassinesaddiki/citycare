@@ -26,6 +26,8 @@ class Incident {
   final String urgency;
   final String status;
   final String? rejectReason;
+  final String? priority; // basse, moyenne, haute, critique (fixée par l'admin)
+  final String? subcategory; // fixée par l'admin à la validation
   final double? latitude;
   final double? longitude;
   final String? address;
@@ -45,6 +47,8 @@ class Incident {
     this.urgency = normale,
     this.status = 'soumis',
     this.rejectReason,
+    this.priority,
+    this.subcategory,
     this.latitude,
     this.longitude,
     this.address,
@@ -68,6 +72,8 @@ class Incident {
       urgency: (map['urgency'] as String?) ?? normale,
       status: (map['status'] as String?) ?? 'soumis',
       rejectReason: map['reject_reason'] as String?,
+      priority: map['priority'] as String?,
+      subcategory: map['subcategory'] as String?,
       latitude: (map['latitude'] as num?)?.toDouble(),
       longitude: (map['longitude'] as num?)?.toDouble(),
       address: map['address'] as String?,
@@ -81,8 +87,9 @@ class Incident {
     );
   }
 
-  // Map à insérer dans Supabase. id, created_at, updated_at, agent_id et
-  // me_too_count ne sont pas envoyés : la base met ses valeurs par défaut.
+  // Map à insérer dans Supabase. id, created_at, updated_at, agent_id,
+  // me_too_count, priority et subcategory ne sont pas envoyés : la base met
+  // ses valeurs par défaut (l'admin fixe priorité et sous-catégorie).
   Map<String, dynamic> toMap() {
     return {
       'code': code,

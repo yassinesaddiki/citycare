@@ -77,9 +77,13 @@ void main() {
         'is_anonymous': true,
         'reporter_id': 'user-1',
         'me_too_count': 2,
+        'priority': 'haute',
+        'subcategory': 'Fuite d\'eau',
         'created_at': '2026-12-13T10:00:00Z',
       });
       expect(incident.photoUrls, ['u1', 'u2']);
+      expect(incident.priority, 'haute');
+      expect(incident.subcategory, 'Fuite d\'eau');
       expect(incident.createdAt, DateTime.utc(2026, 12, 13, 10));
       final map = incident.toMap();
       expect(map['code'], 'CC-20261213-4821');
