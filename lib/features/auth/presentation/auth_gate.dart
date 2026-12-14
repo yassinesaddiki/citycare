@@ -10,6 +10,7 @@ import '../../admin/presentation/admin_home_screen.dart';
 import '../../agent/presentation/agent_home_screen.dart';
 import '../../dashboard/presentation/analyst_home_screen.dart';
 import '../../incidents/presentation/citizen_home_screen.dart';
+import '../../notifications/presentation/status_watcher.dart';
 import '../domain/profile.dart';
 import 'auth_provider.dart';
 import 'login_screen.dart';
@@ -36,7 +37,9 @@ class AuthGate extends StatelessWidget {
       case Profile.analyste:
         return const AnalystHomeScreen();
       default:
-        return const CitizenHomeScreen();
+        // Le citoyen reçoit une notification quand le statut d'un de ses
+        // tickets change (Realtime, tant que l'app est ouverte).
+        return const StatusListener(child: CitizenHomeScreen());
     }
   }
 }
