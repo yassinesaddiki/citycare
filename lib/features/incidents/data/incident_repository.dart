@@ -73,6 +73,37 @@ class IncidentRepository {
     if (rows.isEmpty) throw IncidentAlreadyChangedException();
   }
 
+  // Le citoyen modifie SON ticket (champs autorisés ou clôture).
+  // La mise à jour ne passe que si le ticket a encore le statut [fromStatus] ;
+  // sinon il a changé entre-temps → IncidentAlreadyChangedException.
+  Future<void> updateMyIncident(
+    String id,
+    String fromStatus,
+    Map<String, dynamic> values,
+  ) async {
+    final rows = await _client
+        .from('incidents')
+        .update({
+          ...values,
+          'updated_at': DateTime.now().toUtc().toIso8601String(),
+        })
+        .eq('id', id)
+        .eq('status', fromStatus)
+        .select();
+    if (rows.isEmpty) throw IncidentAlreadyChangedException();
+  }
+
+  // Le citoyen supprime SON ticket (seulement à soumis ou valide).
+  Future<void> deleteMyIncident(String id) async {
+    final rows = await _client
+        .from('incidents')
+        .delete()
+        .eq('id', id)
+        .inFilter('status', [StatusRules.soumis, StatusRules.valide])
+        .select();
+    if (rows.isEmpty) throw IncidentAlreadyChangedException();
+  }
+
   // Tickets du citoyen connecté, du plus récent au plus ancien.
   Future<List<Incident>> fetchMyIncidents() async {
     final rows = await _client
