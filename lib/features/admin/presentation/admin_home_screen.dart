@@ -1,11 +1,11 @@
-// Accueil de l'administrateur : tickets à traiter et gestion des rôles.
-// Les pages sont pour l'instant des EmptyState : elles seront remplacées
-// par les vrais écrans dans les prochaines étapes.
+// Accueil de l'administrateur : boîte de réception des tickets
+// et gestion des rôles des utilisateurs.
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/role_home_scaffold.dart';
 import '../../auth/presentation/logout_button.dart';
+import 'inbox_screen.dart';
 
 class AdminHomeScreen extends StatelessWidget {
   const AdminHomeScreen({super.key});
@@ -19,10 +19,7 @@ class AdminHomeScreen extends StatelessWidget {
         RoleTab(
           label: 'Boîte de réception',
           icon: Icons.inbox_outlined,
-          page: EmptyState(
-            icon: Icons.inbox_outlined,
-            message: 'Aucun ticket à traiter.',
-          ),
+          page: InboxScreen(),
         ),
         RoleTab(
           label: 'Utilisateurs',
