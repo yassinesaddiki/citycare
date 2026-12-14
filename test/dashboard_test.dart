@@ -1,6 +1,10 @@
 // Tests du tableau de bord : échéances (DeadlineRules) et calcul des
-// chiffres (DashboardStats).
+// chiffres (DashboardStats), DashboardProvider avec un faux repository.
+import 'dart:io';
+
+import 'package:citycare/features/dashboard/data/dashboard_repository.dart';
 import 'package:citycare/features/dashboard/domain/dashboard_stats.dart';
+import 'package:citycare/features/dashboard/presentation/dashboard_provider.dart';
 import 'package:citycare/features/incidents/domain/deadline_rules.dart';
 import 'package:citycare/features/incidents/domain/incident.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -17,6 +21,8 @@ Incident ticket(String category, String status, {int hoursAgo = 1}) {
 }
 
 void main() {
+  providerTests();
+
   group('DeadlineRules', () {
     test('échéance = création + délai de la catégorie', () {
       final t = ticket('eau', 'soumis', hoursAgo: 0);
@@ -80,6 +86,42 @@ void main() {
       expect(stats.byCategory, isEmpty);
       expect(stats.byStatus.length, 7);
       expect(stats.byStatus.values.every((v) => v == 0), true);
+    });
+  });
+}
+
+// Faux repository : renvoie une liste fixe, ou simule une coupure réseau.
+class FakeDashboardRepository extends DashboardRepository {
+  List<Incident> rows = [];
+  bool offline = false;
+
+  @override
+  Future<List<Incident>> fetchAllIncidents() async {
+    if (offline) throw const SocketException('hors ligne');
+    return rows;
+  }
+}
+
+void providerTests() {
+  group('DashboardProvider', () {
+    test('charge les tickets et calcule les chiffres', () async {
+      final repo = FakeDashboardRepository()
+        ..rows = [ticket('eau', 'soumis'), ticket('voirie', 'resolu')];
+      final provider = DashboardProvider(repo);
+      await provider.load();
+      expect(provider.stats!.total, 2);
+      expect(provider.stats!.resolved, 1);
+      expect(provider.error, isNull);
+      expect(provider.loading, false);
+    });
+
+    test('sans internet : message en français, pas de chiffres', () async {
+      final provider = DashboardProvider(
+        FakeDashboardRepository()..offline = true,
+      );
+      await provider.load();
+      expect(provider.error, 'Pas de connexion internet.');
+      expect(provider.stats, isNull);
     });
   });
 }
