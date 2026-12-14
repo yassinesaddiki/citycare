@@ -7,6 +7,22 @@ class Profile {
   static const String admin = 'admin';
   static const String analyste = 'analyste';
 
+  static const List<String> roles = [citoyen, agent, admin, analyste];
+
+  // Libellé français d'un rôle.
+  static String roleLabel(String role) {
+    switch (role) {
+      case agent:
+        return 'Agent';
+      case admin:
+        return 'Administrateur';
+      case analyste:
+        return 'Analyste';
+      default:
+        return 'Citoyen';
+    }
+  }
+
   final String id;
   final String fullName;
   final String phone;

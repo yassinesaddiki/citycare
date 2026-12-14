@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:citycare/features/admin/data/admin_repository.dart';
 import 'package:citycare/features/admin/presentation/inbox_provider.dart';
+import 'package:citycare/features/admin/presentation/users_provider.dart';
 import 'package:citycare/features/auth/domain/profile.dart';
 import 'package:citycare/features/incidents/domain/incident.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -147,6 +148,39 @@ void main() {
       repo.failure = const SocketException('off');
       await inbox.load();
       expect(inbox.error, 'Pas de connexion internet.');
+    });
+  });
+
+  group('UsersProvider', () {
+    test('changer un rôle met à jour la liste', () async {
+      final repo = FakeAdminRepository(
+        profiles: [
+          const Profile(id: 'u1', fullName: 'Sara', phone: '', role: 'citoyen'),
+        ],
+      );
+      final users = UsersProvider(repo);
+      await users.load();
+      final error = await users.changeRole(users.profiles.first, 'agent');
+      expect(error, isNull);
+      expect(repo.updates.single, {'id': 'u1', 'role': 'agent'});
+      expect(users.profiles.first.role, 'agent');
+    });
+
+    test('rôle inconnu refusé', () async {
+      final repo = FakeAdminRepository(
+        profiles: [
+          const Profile(id: 'u1', fullName: 'Sara', phone: '', role: 'citoyen'),
+        ],
+      );
+      final users = UsersProvider(repo);
+      await users.load();
+      expect(await users.changeRole(users.profiles.first, 'chef'), isNotNull);
+      expect(repo.updates, isEmpty);
+    });
+
+    test('libellés des rôles', () {
+      expect(Profile.roleLabel('admin'), 'Administrateur');
+      expect(Profile.roles.length, 4);
     });
   });
 }
