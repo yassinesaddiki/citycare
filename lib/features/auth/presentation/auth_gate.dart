@@ -1,7 +1,8 @@
 // AuthGate : premier écran de l'app. Il choisit quoi afficher selon AuthProvider :
 // - vérification de la session en cours → chargement
 // - personne de connecté → écran de connexion
-// - connecté → écran d'accueil correspondant au rôle du profil
+// - connecté → écran d'accueil correspondant au rôle du profil,
+//   enveloppé dans NotificationScope (centre de notifications + direct).
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -10,7 +11,7 @@ import '../../admin/presentation/admin_home_screen.dart';
 import '../../agent/presentation/agent_home_screen.dart';
 import '../../dashboard/presentation/analyst_home_screen.dart';
 import '../../incidents/presentation/citizen_home_screen.dart';
-import '../../notifications/presentation/status_watcher.dart';
+import '../../notifications/presentation/notification_scope.dart';
 import '../domain/profile.dart';
 import 'auth_provider.dart';
 import 'login_screen.dart';
@@ -29,17 +30,23 @@ class AuthGate extends StatelessWidget {
     final profile = auth.profile;
     if (profile == null) return const LoginScreen();
 
+    final Widget home;
     switch (profile.role) {
       case Profile.admin:
-        return const AdminHomeScreen();
+        home = const AdminHomeScreen();
       case Profile.agent:
-        return const AgentHomeScreen();
+        home = const AgentHomeScreen();
       case Profile.analyste:
-        return const AnalystHomeScreen();
+        home = const AnalystHomeScreen();
       default:
-        // Le citoyen reçoit une notification quand le statut d'un de ses
-        // tickets change (Realtime, tant que l'app est ouverte).
-        return const StatusListener(child: CitizenHomeScreen());
+        home = const CitizenHomeScreen();
     }
+
+    // key : un autre compte = un nouveau scope (nouvelle écoute).
+    return NotificationScope(
+      key: ValueKey(profile.id),
+      userId: profile.id,
+      child: home,
+    );
   }
 }

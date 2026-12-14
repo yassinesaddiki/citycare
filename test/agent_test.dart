@@ -9,6 +9,9 @@ import 'package:citycare/features/auth/domain/profile.dart';
 import 'package:citycare/features/incidents/data/incident_repository.dart';
 import 'package:citycare/features/incidents/domain/incident.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'helpers/fake_notification_repository.dart';
+
 import 'package:image_picker/image_picker.dart';
 
 // Faux repository : tickets en mémoire, trace des envois et mises à jour.
@@ -62,6 +65,7 @@ Incident ticket(String id, String status, {bool anonymous = false}) => Incident(
 void main() {
   late FakeAgentRepository repo;
   late TasksProvider tasks;
+  late FakeNotificationRepository notifs;
   final photo = XFile('apres.jpg');
 
   setUp(() async {
@@ -80,7 +84,8 @@ void main() {
         ),
       },
     );
-    tasks = TasksProvider(repo);
+    notifs = FakeNotificationRepository();
+    tasks = TasksProvider(repo, notifications: notifs);
     await tasks.load();
   });
 
@@ -97,6 +102,9 @@ void main() {
       'status': 'en_cours',
     });
     expect(tasks.incidents.map((i) => i.id), ['2']); // a quitté l'onglet
+    // L'auteur est prévenu que l'intervention a commencé.
+    expect(notifs.inserted.single.userId, 'citoyen-1');
+    expect(notifs.inserted.single.body, contains('en train de traiter'));
   });
 
   test('démarrer un ticket déjà en cours : refusé', () async {

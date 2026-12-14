@@ -10,6 +10,8 @@ import 'package:citycare/features/incidents/data/incident_repository.dart';
 import 'package:citycare/features/incidents/domain/incident.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'helpers/fake_notification_repository.dart';
+
 // Faux repository : tickets en mémoire, et trace des mises à jour.
 class FakeAdminRepository extends AdminRepository {
   final Map<String, List<Incident>> byStatus;
@@ -57,12 +59,14 @@ Incident ticket(String id, String status) => Incident(
   code: 'CC-20261214-000$id',
   category: 'eau',
   status: status,
+  reporterId: 'citoyen-1',
 );
 
 void main() {
   group('InboxProvider', () {
     late FakeAdminRepository repo;
     late InboxProvider inbox;
+    late FakeNotificationRepository notifs;
 
     setUp(() async {
       repo = FakeAdminRepository(
@@ -80,7 +84,8 @@ void main() {
           ],
         },
       );
-      inbox = InboxProvider(repo);
+      notifs = FakeNotificationRepository();
+      inbox = InboxProvider(repo, notifications: notifs);
       await inbox.load();
     });
 
@@ -103,6 +108,28 @@ void main() {
         'priority': 'critique',
       });
       expect(inbox.incidents.map((i) => i.id), ['2']); // a quitté l'onglet
+      // L'auteur est prévenu.
+      expect(notifs.inserted.single.userId, 'citoyen-1');
+      expect(notifs.inserted.single.body, contains('validé'));
+    });
+
+    test('assigner : auteur et agent prévenus', () async {
+      inbox.setTab('valide');
+      await Future<void>.delayed(Duration.zero);
+      await inbox.assign(inbox.incidents.single, 'agent-a');
+      expect(notifs.inserted.map((n) => n.userId), ['citoyen-1', 'agent-a']);
+    });
+
+    test('échec des notifications : l\'action reste réussie', () async {
+      notifs.failInsert = true;
+      final error = await inbox.reject(inbox.incidents.first, 'doublon');
+      expect(error, isNull);
+      expect(repo.updates.single['status'], 'rejete');
+    });
+
+    test('action refusée : aucune notification', () async {
+      await inbox.reject(inbox.incidents.first, null);
+      expect(notifs.inserted, isEmpty);
     });
 
     test('valider sans sous-catégorie valide : refusé, rien envoyé', () async {

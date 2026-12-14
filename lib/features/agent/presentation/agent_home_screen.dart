@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/role_home_scaffold.dart';
 import '../../auth/presentation/logout_button.dart';
+import '../../notifications/presentation/notification_bell.dart';
 import 'tasks_screen.dart';
 
 class AgentHomeScreen extends StatelessWidget {
@@ -15,7 +16,7 @@ class AgentHomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return const RoleHomeScaffold(
       title: 'Agent',
-      actions: [LogoutButton()],
+      actions: [NotificationBell(), LogoutButton()],
       tabs: [
         RoleTab(
           label: 'Mes tâches',

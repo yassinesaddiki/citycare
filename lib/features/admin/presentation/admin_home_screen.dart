@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/widgets/role_home_scaffold.dart';
 import '../../auth/presentation/logout_button.dart';
+import '../../notifications/presentation/notification_bell.dart';
 import 'inbox_screen.dart';
 import 'users_screen.dart';
 
@@ -14,7 +15,7 @@ class AdminHomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return const RoleHomeScaffold(
       title: 'Admin',
-      actions: [LogoutButton()],
+      actions: [NotificationBell(), LogoutButton()],
       tabs: [
         RoleTab(
           label: 'Boîte de réception',

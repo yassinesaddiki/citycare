@@ -13,6 +13,8 @@ import '../../auth/domain/profile.dart';
 import '../../incidents/data/incident_repository.dart';
 import '../../incidents/domain/incident.dart';
 import '../../incidents/domain/status_rules.dart';
+import '../../notifications/data/notification_repository.dart';
+import '../../notifications/domain/notification_rules.dart';
 import '../data/agent_repository.dart';
 
 class TasksProvider extends ChangeNotifier {
@@ -20,8 +22,10 @@ class TasksProvider extends ChangeNotifier {
   static const List<String> tabs = [StatusRules.assigne, StatusRules.enCours];
 
   final AgentRepository _repository;
+  final NotificationRepository _notifications;
 
-  TasksProvider(this._repository);
+  TasksProvider(this._repository, {NotificationRepository? notifications})
+    : _notifications = notifications ?? NotificationRepository();
 
   String tab = StatusRules.assigne;
   List<Incident> incidents = [];
@@ -94,6 +98,12 @@ class TasksProvider extends ChangeNotifier {
         );
       }
       await _repository.updateIncident(incident.id!, incident.status, values);
+      // Prévenir l'auteur (un échec n'annule pas l'action déjà enregistrée).
+      try {
+        await _notifications.insertAll(
+          NotificationRules.forStatusChange(incident, to),
+        );
+      } catch (_) {}
       // Le ticket change d'onglet : on le retire de la liste affichée.
       incidents.removeWhere((i) => i.id == incident.id);
     } catch (e) {

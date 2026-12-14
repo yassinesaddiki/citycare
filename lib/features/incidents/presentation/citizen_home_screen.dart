@@ -8,6 +8,7 @@ import '../../../core/widgets/primary_button.dart';
 import '../../../core/widgets/role_home_scaffold.dart';
 import '../../auth/presentation/logout_button.dart';
 import '../../map/presentation/public_map_screen.dart';
+import '../../notifications/presentation/notification_bell.dart';
 import 'my_incidents_screen.dart';
 import 'new_incident_screen.dart';
 
@@ -18,7 +19,7 @@ class CitizenHomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return const RoleHomeScaffold(
       title: 'Citoyen',
-      actions: [LogoutButton()],
+      actions: [NotificationBell(), LogoutButton()],
       tabs: [
         RoleTab(
           label: 'Signaler',
