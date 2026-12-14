@@ -2,7 +2,9 @@
 // Un onglet = un statut (soumis, valide, assigne).
 // Chaque action (valider, rejeter, assigner) est d'abord vérifiée par
 // StatusRules : si la règle refuse, on n'envoie rien à Supabase.
-// Les méthodes renvoient null si tout va bien, sinon un message français.
+// Après chaque action réussie, les notifications sont insérées
+// (NotificationRules). Les méthodes renvoient null si tout va bien,
+// sinon un message français.
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
@@ -13,6 +15,8 @@ import '../../incidents/data/incident_repository.dart';
 import '../../incidents/domain/incident.dart';
 import '../../incidents/domain/priority_rules.dart';
 import '../../incidents/domain/status_rules.dart';
+import '../../notifications/data/notification_repository.dart';
+import '../../notifications/domain/notification_rules.dart';
 import '../data/admin_repository.dart';
 
 class InboxProvider extends ChangeNotifier {
@@ -24,8 +28,10 @@ class InboxProvider extends ChangeNotifier {
   ];
 
   final AdminRepository _repository;
+  final NotificationRepository _notifications;
 
-  InboxProvider(this._repository);
+  InboxProvider(this._repository, {NotificationRepository? notifications})
+    : _notifications = notifications ?? NotificationRepository();
 
   String tab = StatusRules.soumis;
   List<Incident> incidents = [];
@@ -108,6 +114,7 @@ class InboxProvider extends ChangeNotifier {
         'status': to,
         ...values,
       });
+      await _notify(incident, to, values);
       // Le ticket change d'onglet : on le retire de la liste affichée.
       // (Une réassignation le laisse dans « Assignés ».)
       if (to != tab) incidents.removeWhere((i) => i.id == incident.id);
@@ -117,6 +124,25 @@ class InboxProvider extends ChangeNotifier {
     saving = false;
     notifyListeners();
     return result;
+  }
+
+  // Notifications du changement (auteur, agent assigné). Un échec ici
+  // n'annule pas l'action : le statut est déjà enregistré.
+  Future<void> _notify(
+    Incident incident,
+    String to,
+    Map<String, dynamic> values,
+  ) async {
+    try {
+      await _notifications.insertAll(
+        NotificationRules.forStatusChange(
+          incident,
+          to,
+          rejectReason: values['reject_reason'] as String?,
+          agentId: values['agent_id'] as String?,
+        ),
+      );
+    } catch (_) {}
   }
 
   static String _message(Object e) {

@@ -4,8 +4,6 @@
 // Une seule instance pour toute l'app : NotificationService.instance.
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
-import '../domain/status_tracker.dart';
-
 class NotificationService {
   NotificationService._();
   static final NotificationService instance = NotificationService._();
@@ -46,14 +44,14 @@ class NotificationService {
         ?.requestNotificationsPermission();
   }
 
-  // Affiche une notification. [id] identique = remplace la précédente
-  // (une seule notification par ticket dans la barre).
-  Future<void> show(int id, StatusNotification notification) async {
+  // Affiche une notification sur le téléphone.
+  // [id] identique = remplace la précédente.
+  Future<void> show(int id, String title, String body) async {
     if (!_ready) return;
     await _plugin.show(
       id: id,
-      title: notification.title,
-      body: notification.body,
+      title: title,
+      body: body,
       notificationDetails: const NotificationDetails(android: _androidDetails),
     );
   }
