@@ -6,6 +6,7 @@ import 'package:citycare/features/admin/data/admin_repository.dart';
 import 'package:citycare/features/admin/presentation/inbox_provider.dart';
 import 'package:citycare/features/admin/presentation/users_provider.dart';
 import 'package:citycare/features/auth/domain/profile.dart';
+import 'package:citycare/features/incidents/data/incident_repository.dart';
 import 'package:citycare/features/incidents/domain/incident.dart';
 import 'package:flutter_test/flutter_test.dart';
 

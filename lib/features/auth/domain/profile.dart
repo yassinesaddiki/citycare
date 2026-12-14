@@ -27,12 +27,15 @@ class Profile {
   final String fullName;
   final String phone;
   final String role;
+  // « Autoriser les agents à m'appeler » (faux par défaut).
+  final bool allowCalls;
 
   const Profile({
     required this.id,
     required this.fullName,
     required this.phone,
     required this.role,
+    this.allowCalls = false,
   });
 
   // Construit un Profile à partir d'une ligne renvoyée par Supabase.
@@ -42,16 +45,13 @@ class Profile {
       fullName: (map['full_name'] as String?) ?? '',
       phone: (map['phone'] as String?) ?? '',
       role: (map['role'] as String?) ?? citoyen,
+      allowCalls: (map['allow_calls'] as bool?) ?? false,
     );
   }
 
   // Transforme le Profile en Map pour l'insérer dans Supabase.
+  // allow_calls n'est pas envoyé : la base met false par défaut.
   Map<String, dynamic> toMap() {
-    return {
-      'id': id,
-      'full_name': fullName,
-      'phone': phone,
-      'role': role,
-    };
+    return {'id': id, 'full_name': fullName, 'phone': phone, 'role': role};
   }
 }

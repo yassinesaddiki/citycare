@@ -5,6 +5,10 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../domain/incident.dart';
 
+// Levée quand le ticket a changé entre-temps (ex : un autre admin l'a traité).
+// Partagée par les repositories admin et agent.
+class IncidentAlreadyChangedException implements Exception {}
+
 class IncidentRepository {
   static const String bucket = 'incident-photos';
 
