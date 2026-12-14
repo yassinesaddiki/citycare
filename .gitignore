@@ -49,3 +49,8 @@ app.*.map.json
 
 # Local config (secrets)
 lib/config.dart
+
+# Signature release Android (secrets : ne jamais commiter)
+android/key.properties
+*.jks
+*.keystore
