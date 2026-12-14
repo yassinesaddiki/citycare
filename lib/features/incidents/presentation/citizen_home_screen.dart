@@ -1,11 +1,13 @@
 // Accueil du citoyen : signaler un incident et suivre ses signalements.
-// Onglet « Signaler » : bouton vers le formulaire ; « Mes signalements » : la liste.
+// Onglets : « Signaler » (formulaire), « Mes signalements » (la liste)
+// et « Carte » (tickets ouverts de la ville).
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../core/widgets/role_home_scaffold.dart';
 import '../../auth/presentation/logout_button.dart';
+import '../../map/presentation/public_map_screen.dart';
 import 'my_incidents_screen.dart';
 import 'new_incident_screen.dart';
 
@@ -27,6 +29,11 @@ class CitizenHomeScreen extends StatelessWidget {
           label: 'Mes signalements',
           icon: Icons.list_alt,
           page: MyIncidentsScreen(),
+        ),
+        RoleTab(
+          label: 'Carte',
+          icon: Icons.map_outlined,
+          page: PublicMapScreen(),
         ),
       ],
     );
