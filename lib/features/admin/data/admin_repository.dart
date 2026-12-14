@@ -4,10 +4,8 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../auth/domain/profile.dart';
+import '../../incidents/data/incident_repository.dart';
 import '../../incidents/domain/incident.dart';
-
-// Levée quand le ticket a changé entre-temps (ex : un autre admin l'a traité).
-class IncidentAlreadyChangedException implements Exception {}
 
 class AdminRepository {
   // Getter : le client n'est lu qu'à l'appel (permet un faux repository en test).

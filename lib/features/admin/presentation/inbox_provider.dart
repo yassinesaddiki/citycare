@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../auth/domain/profile.dart';
+import '../../incidents/data/incident_repository.dart';
 import '../../incidents/domain/incident.dart';
 import '../../incidents/domain/status_rules.dart';
 import '../data/admin_repository.dart';
